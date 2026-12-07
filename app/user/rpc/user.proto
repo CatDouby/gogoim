@@ -1,0 +1,192 @@
+syntax = "proto3";
+
+package user;
+
+option go_package = "app/user/rpc/pb";
+
+message Empty {}
+
+message BoolResp {
+  bool ok = 1;
+}
+
+message UserInfo {
+  string uid = 1;
+  string name = 2;
+  string phone = 3;
+  string email = 4;
+  string avatar = 5;
+  int32 status = 6;
+  int32 online = 7;
+  int64 createdAt = 8;
+  int64 updatedAt = 9;
+  int64 lastLoginAt = 10;
+}
+
+message LoginReq {
+  string name = 1;
+  string pass = 2;
+  string device = 3;
+}
+
+message LoginResp {
+  string uid = 1;
+  string token = 2;
+  string refreshToken = 3;
+  int64 expireAt = 4;
+  UserInfo user = 5;
+}
+
+message RefreshReq {
+  string refreshToken = 1;
+}
+
+message RefreshResp {
+  string token = 1;
+  string refreshToken = 2;
+  int64 expireAt = 3;
+  string uid = 4;
+  string device = 5;
+}
+
+message CreateUserReq {
+  string name = 1;
+  string pass = 2;
+  string phone = 3;
+  string email = 4;
+  string avatar = 5;
+  string uid = 6;
+}
+
+message UIDReq {
+  string uid = 1;
+}
+
+message NameReq {
+  string name = 1;
+}
+
+message ListUsersReq {
+  string keyword = 1;
+  int32 offset = 2;
+  int32 limit = 3;
+}
+
+message UserList {
+  repeated UserInfo users = 1;
+}
+
+message SetStatusReq {
+  string uid = 1;
+  int32 status = 2;
+}
+
+message SetOnlineReq {
+  string uid = 1;
+}
+
+message AuthCheckReq {
+  string uid = 1;
+  string device = 2;
+  string jti = 3;
+}
+
+message AuthCheckResp {
+  bool ok = 1;
+  int32 code = 2;
+  string reason = 3;
+  UserInfo user = 4;
+}
+
+message KickReq {
+  string uid = 1;
+  string device = 2;
+  string reason = 3;
+  int32 code = 4;
+}
+
+message KickResp {
+  int32 count = 1;
+}
+
+message FriendReq {
+  string uid = 1;
+  string friendUid = 2;
+}
+
+message FriendList {
+  repeated UserInfo friends = 1;
+}
+
+message UIDList {
+  repeated string uids = 1;
+}
+
+message CreateGroupReq {
+  string ownerUid = 1;
+  string name = 2;
+  repeated string members = 3;
+}
+
+message GroupReq {
+  string gid = 1;
+}
+
+message GroupInfo {
+  string gid = 1;
+  string name = 2;
+  string ownerUid = 3;
+  int32 memberCount = 4;
+  int32 memberMax = 5;
+  int64 createdAt = 6;
+  int64 updatedAt = 7;
+}
+
+message GroupMemberReq {
+  string gid = 1;
+  string uid = 2;
+}
+
+message MembersPageReq {
+  string gid = 1;
+  int32 offset = 2;
+  int32 limit = 3;
+}
+
+message MembersPage {
+  repeated string uids = 1;
+  int32 memberCount = 2;
+}
+
+message ListGroupsReq {
+  string uid = 1;
+}
+
+message GroupList {
+  repeated GroupInfo groups = 1;
+}
+
+service User {
+  rpc Login(LoginReq) returns (LoginResp);
+  rpc Refresh(RefreshReq) returns (RefreshResp);
+  rpc CreateUser(CreateUserReq) returns (UserInfo);
+  rpc DeleteUser(UIDReq) returns (Empty);
+  rpc GetUser(UIDReq) returns (UserInfo);
+  rpc GetUserByName(NameReq) returns (UserInfo);
+  rpc ListUsers(ListUsersReq) returns (UserList);
+  rpc SetStatus(SetStatusReq) returns (Empty);
+  rpc SetOnline(SetOnlineReq) returns (Empty);
+  rpc AuthCheck(AuthCheckReq) returns (AuthCheckResp);
+  rpc Kick(KickReq) returns (KickResp);
+  rpc AddFriend(FriendReq) returns (Empty);
+  rpc RemoveFriend(FriendReq) returns (Empty);
+  rpc ListFriends(UIDReq) returns (FriendList);
+  rpc ListFriendIDs(UIDReq) returns (UIDList);
+  rpc CreateGroup(CreateGroupReq) returns (GroupInfo);
+  rpc GetGroup(GroupReq) returns (GroupInfo);
+  rpc IsGroupMember(GroupMemberReq) returns (BoolResp);
+  rpc JoinGroup(GroupMemberReq) returns (Empty);
+  rpc QuitGroup(GroupMemberReq) returns (Empty);
+  rpc ListGroupMembersPage(MembersPageReq) returns (MembersPage);
+  rpc ListGroups(ListGroupsReq) returns (GroupList);
+}

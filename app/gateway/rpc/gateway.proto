@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+package gateway;
+
+option go_package = "app/gateway/rpc/pb";
+
+// Target 是一条待推送的连接。
+message Target {
+  string uid = 1;
+  string connId = 2;
+}
+
+// PushReq 批量推送同一个负载到多个连接。
+// 说明：payload 为已序列化的 WebSocket Envelope JSON，gateway 只做透传，
+// 因此这里不引入 im 服务的 proto 依赖。
+message PushReq {
+  repeated Target targets = 1;
+  bytes payload = 2;
+  string excludeConnId = 3;
+}
+
+message FailedTarget {
+  string uid = 1;
+  string connId = 2;
+  string reason = 3;
+}
+
+message PushResp {
+  int32 delivered = 1;
+  repeated FailedTarget failed = 2;
+}
+
+// KickReq 踢下线：先推送 error 帧再关闭连接。
+message KickReq {
+  string uid = 1;
+  repeated string connIds = 2;
+  string reason = 3;
+  int32 code = 4;
+}
+
+message KickResp {
+  int32 count = 1;
+}
+
+service Gateway {
+  rpc Push(PushReq) returns (PushResp);
+  rpc Kick(KickReq) returns (KickResp);
+}

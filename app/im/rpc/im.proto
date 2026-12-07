@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+package im;
+
+option go_package = "app/im/rpc/pb";
+
+message PushReq {
+  string from = 1;
+  string to = 2;
+  int32 msgType = 3;
+  string data = 4;
+  string reqId = 5;
+  string senderConnId = 6;
+  string senderGw = 7;
+  bool wait = 8;
+}
+
+message FailedTarget {
+  string uid = 1;
+  string reason = 2;
+}
+
+message PushResp {
+  string msgId = 1;
+  string convId = 2;
+  int64 seq = 3;
+  bool accepted = 4;
+  bool pending = 5;
+  bool duplicate = 6;
+  repeated FailedTarget failed = 7;
+  int32 code = 8;
+  string msg = 9;
+}
+
+message PullReq {
+  string uid = 1;
+  string convId = 2;
+  int64 afterId = 3;
+  int32 limit = 4;
+}
+
+message StoredMsg {
+  int64 id = 1;
+  string msgId = 2;
+  string convId = 3;
+  string from = 4;
+  string to = 5;
+  int32 msgType = 6;
+  string data = 7;
+  int64 ts = 8;
+}
+
+message PullResp {
+  repeated StoredMsg msgs = 1;
+}
+
+service Im {
+  rpc Push(PushReq) returns (PushResp);
+  rpc Pull(PullReq) returns (PullResp);
+}

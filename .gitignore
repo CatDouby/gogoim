@@ -1,0 +1,23 @@
+# 编译产物（注意：/app 会匹配同名目录，因此用 !/app/ 把源码目录重新纳入版本管理）
+/app
+!/app/
+/app.exe
+/bin/
+*.exe
+imconfig.yml
+
+# 运行期文件
+/run/
+/logs/
+*.log
+*.pid
+*.stop
+
+# 本地构建缓存（沙箱环境需要把 GOCACHE 放到仓库内）
+/.gocache/
+
+# 编辑器 / 系统文件
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

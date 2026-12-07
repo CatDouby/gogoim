@@ -1,0 +1,90 @@
+# im 服务容器配置（docker-compose 使用）。
+name: gogoim-im
+
+log:
+  level: info
+  encoding: plain
+  mode: console
+
+redis:
+  host: redis
+  port: 6379
+  db: 0
+  type: node
+
+postgres:
+  dsn: "postgres://gogoim:gogoim@postgres:5432/gogoim?sslmode=disable"
+  driver: postgres
+  maxOpen: 20
+  maxIdle: 10
+  connMaxLifetime: 3600
+  autoMigrate: true
+
+gateway:
+  wsListenOn: 0.0.0.0:8080
+  apiListenOn: 0.0.0.0:8083
+  wsPath: /ws
+  routeTTL: 45
+  routeRenew: 15
+
+user:
+  api: http://user:8081
+  listenOn: 0.0.0.0:8081
+
+im:
+  api: http://im:8082
+  listenOn: 0.0.0.0:8082
+  groupMsgMax: 20000
+  groupMemberMax: 2000
+  groupMemberBatchNum: 200
+  groupMsgDriver: memory
+  privateShards: 16
+  groupQueueWorkers: 4
+  deliveryWait: 2000
+  maxDataBytes: 32768
+
+userRpc:
+  listenOn: 0.0.0.0:9302
+  endpoints:
+    - "user:9302"
+
+imRpc:
+  listenOn: 0.0.0.0:9301
+  endpoints:
+    - "im:9301"
+
+gatewayRpc:
+  listenOn: 0.0.0.0:9300
+  endpoints:
+    - "gateway-1:9300"
+    - "gateway-2:9300"
+
+auth:
+  privateKeyFile: deploy/keys/jwt_private.pem
+  publicKeyFile: deploy/keys/jwt_public.pem
+  accessExpire: 1800
+
+refreshSecret: "docker-compose-refresh-secret"
+refreshExpire: 172800
+
+adminKey: "dev-admin-key"
+
+lifecycle:
+  shutdownTimeout: 10
+
+demo:
+  dir: demo
+
+# 对象存储：compose 内置 minio 服务；服务端用容器名访问，签名 URL 用宿主机地址。
+oss:
+  driver: minio
+  endpoint: "http://minio:9000"
+  publicEndpoint: "http://127.0.0.1:9000"
+  bucket: gogoim
+  region: us-east-1
+  accessKey: gogoim
+  secretKey: gogoim123456
+  autoCreateBucket: true
+  presignExpire: 3600
+  maxUploadBytes: 104857600
+  keyPrefix: im

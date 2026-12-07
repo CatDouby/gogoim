@@ -1,0 +1,26 @@
+syntax = "v1"
+
+type HealthResp {
+	Status  string `json:"status"`
+	Service string `json:"service"`
+	Uptime  int64  `json:"uptime"`
+}
+
+type PresenceReq {
+	Uid string `form:"uid"`
+}
+
+type PresenceResp {
+	Uid    string `json:"uid"`
+	Online bool   `json:"online"`
+	Conns  int32  `json:"conns"`
+}
+
+service gateway-api {
+	@handler Health
+	get /healthz returns (HealthResp)
+
+	@handler Presence
+	get /v1/presence (PresenceReq) returns (PresenceResp)
+}
+

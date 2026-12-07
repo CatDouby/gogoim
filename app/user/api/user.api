@@ -1,0 +1,174 @@
+syntax = "v1"
+
+type HealthResp {
+	Status  string `json:"status"`
+	Service string `json:"service"`
+	Uptime  int64  `json:"uptime"`
+}
+
+type UserInfo {
+	Uid         string `json:"uid"`
+	Name        string `json:"name"`
+	Phone       string `json:"phone"`
+	Email       string `json:"email"`
+	Avatar      string `json:"avatar"`
+	Status      int32  `json:"status"`
+	Online      int32  `json:"online"`
+	CreatedAt   int64  `json:"createdAt"`
+	UpdatedAt   int64  `json:"updatedAt"`
+	LastLoginAt int64  `json:"lastLoginAt"`
+}
+
+type LoginReq {
+	Name   string `json:"name"`
+	Pass   string `json:"pass"`
+	Device string `json:"device,optional"`
+}
+
+type LoginResp {
+	Uid          string   `json:"uid"`
+	Name         string   `json:"name"`
+	Avatar       string   `json:"avatar"`
+	Token        string   `json:"token"`
+	RefreshToken string   `json:"refreshToken"`
+	ExpireAt     int64    `json:"expireAt"`
+	User         UserInfo `json:"user"`
+}
+
+type RefreshReq {
+	RefreshToken string `json:"refreshToken"`
+}
+
+type RefreshResp {
+	Token        string `json:"token"`
+	RefreshToken string `json:"refreshToken"`
+	ExpireAt     int64  `json:"expireAt"`
+}
+
+type CreateUserReq {
+	Name   string `json:"name"`
+	Pass   string `json:"pass"`
+	Phone  string `json:"phone,optional"`
+	Email  string `json:"email,optional"`
+	Avatar string `json:"avatar,optional"`
+	Uid    string `json:"uid,optional"`
+}
+
+type UserPathReq {
+	Uid string `path:"uid"`
+}
+
+type ListUsersReq {
+	Keyword string `form:"keyword,optional"`
+	Offset  int    `form:"offset,optional"`
+	Limit   int    `form:"limit,optional"`
+}
+
+type UserList {
+	Users []UserInfo `json:"users"`
+}
+
+type FriendList {
+	Friends []UserInfo `json:"friends"`
+}
+
+type CreateGroupReq {
+	Name    string   `json:"name"`
+	Members []string `json:"members,optional"`
+}
+
+type GroupInfo {
+	Gid         string `json:"gid"`
+	Name        string `json:"name"`
+	OwnerUid    string `json:"ownerUid"`
+	MemberCount int32  `json:"memberCount"`
+	MemberMax   int32  `json:"memberMax"`
+	CreatedAt   int64  `json:"createdAt"`
+	UpdatedAt   int64  `json:"updatedAt"`
+}
+
+type GroupPathReq {
+	Gid string `path:"gid"`
+}
+
+type GroupList {
+	Groups []GroupInfo `json:"groups"`
+}
+
+type MembersPageReq {
+	Gid    string `path:"gid"`
+	Offset int    `form:"offset,optional"`
+	Limit  int    `form:"limit,optional"`
+}
+
+type MembersPage {
+	Uids        []string `json:"uids"`
+	MemberCount int32    `json:"memberCount"`
+}
+
+type OkResp {
+	Ok bool `json:"ok"`
+}
+
+service user-api {
+	@handler Health
+	get /healthz returns (HealthResp)
+
+	@handler Login
+	post /v1/login (LoginReq) returns (LoginResp)
+
+	@handler Refresh
+	post /v1/refresh (RefreshReq) returns (RefreshResp)
+
+	@handler CreateUser
+	post /v1/users (CreateUserReq) returns (UserInfo)
+
+	@handler DeleteUser
+	delete /v1/users/:uid returns (OkResp)
+
+	@handler GetSelf
+	get /v1/users/self returns (UserInfo)
+
+	@handler GetUser
+	get /v1/users/:uid returns (UserInfo)
+
+	@handler ListUsers
+	get /v1/users (ListUsersReq) returns (UserList)
+
+	@handler KickUser
+	post /v1/users/:uid/kick returns (OkResp)
+
+	@handler DisableUser
+	post /v1/users/:uid/disable returns (OkResp)
+
+	@handler EnableUser
+	post /v1/users/:uid/enable returns (OkResp)
+
+	@handler ListFriends
+	get /v1/friends returns (FriendList)
+
+	@handler AddFriend
+	post /v1/friends/:uid returns (OkResp)
+
+	@handler RemoveFriend
+	delete /v1/friends/:uid returns (OkResp)
+
+	@handler CreateGroup
+	post /v1/groups (CreateGroupReq) returns (GroupInfo)
+
+	@handler ListGroups
+	get /v1/groups returns (GroupList)
+
+	@handler GetGroup
+	get /v1/groups/:gid returns (GroupInfo)
+
+	@handler JoinGroup
+	post /v1/groups/:gid/join returns (OkResp)
+
+	@handler QuitGroup
+	post /v1/groups/:gid/quit returns (OkResp)
+
+	@handler ListGroupMembers
+	get /v1/groups/:gid/members (MembersPageReq) returns (MembersPage)
+}
+

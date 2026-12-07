@@ -1,0 +1,130 @@
+# gogoim 多实例部署：PostgreSQL + Redis + user/im/两个 gateway 实例。
+#
+# 启动：docker compose up -d --build
+# 演示：浏览器打开 http://127.0.0.1:8081/demo
+# 说明：两个 gateway 分别监听宿主机 8080/8090（ws）与 8083/8084（控制面 API）；
+#       容器内通过静态 endpoints 直连 user:9302 / im:9301，不依赖 etcd。
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: gogoim
+      POSTGRES_PASSWORD: gogoim
+      POSTGRES_DB: gogoim
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/sql/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gogoim -d gogoim"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "no"]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # 对象存储：图片/语音/文件消息（im 服务使用）。
+  # 控制台：http://127.0.0.1:9001（账号/密码见下方环境变量）。
+  minio:
+    image: minio/minio:latest
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: gogoim
+      MINIO_ROOT_PASSWORD: gogoim123456
+    volumes:
+      - minio-data:/data
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  user:
+    build: .
+    command: ["app", "service", "start", "user", "-c", "deploy/config/user.yml"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "8081:8081"
+      - "9302:9302"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  im:
+    build: .
+    command: ["app", "service", "start", "im", "-c", "deploy/config/im.yml"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      user:
+        condition: service_healthy
+    ports:
+      - "8082:8082"
+      - "9301:9301"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8082/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  gateway-1:
+    build: .
+    command: ["app", "service", "start", "gateway", "-c", "deploy/config/gateway-1.yml"]
+    depends_on:
+      user:
+        condition: service_healthy
+      im:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+      - "8083:8083"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8083/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  gateway-2:
+    build: .
+    command: ["app", "service", "start", "gateway", "-c", "deploy/config/gateway-2.yml"]
+    depends_on:
+      user:
+        condition: service_healthy
+      im:
+        condition: service_healthy
+    ports:
+      - "8090:8080"
+      - "8084:8083"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8083/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  pgdata:
+  minio-data:
